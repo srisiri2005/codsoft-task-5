@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEURAL SCAN SYSTEM // Face Recognition Engine v2.0</title>
+  <meta name="description" content="Advanced AI-powered face detection and recognition terminal. Real-time biometric analysis with ArcFace neural network." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Background Effects -->
+  <div class="grid-overlay"></div>
+  <div class="scanline-effect"></div>
+  <div class="vignette"></div>
+
+  <!-- Header -->
+  <header class="header" id="header">
+    <div class="header-left">
+      <div class="header-logo">
+        <svg class="logo-icon" viewBox="0 0 32 32" width="28" height="28">
+          <path d="M16 2 L16 6 M16 26 L16 30 M2 16 L6 16 M26 16 L30 16 M5.5 5.5 L8.3 8.3 M23.7 23.7 L26.5 26.5 M5.5 26.5 L8.3 23.7 M23.7 8.3 L26.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="8" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <circle cx="16" cy="16" r="3" fill="currentColor"/>
+        </svg>
+        <h1>NEURAL SCAN SYSTEM <span class="header-separator">//</span> Face Recognition Engine <span class="version-tag">v2.0</span></h1>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-datetime" id="headerDatetime"></div>
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot"></span>
+        <span class="status-text">ACTIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Left: Video Feed / Upload Zone -->
+    <section class="feed-section" id="feedSection">
+      <div class="section-header">
+        <span class="section-icon">◉</span>
+        <span>VISUAL FEED</span>
+        <span class="section-tag">PRIMARY</span>
+      </div>
+
+      <!-- Controls -->
+      <div class="feed-controls">
+        <button class="neon-btn" id="btnUpload" aria-label="Upload Image">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+          UPLOAD IMAGE
+        </button>
+        <button class="neon-btn neon-btn--green" id="btnWebcam" aria-label="Toggle Webcam">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <span id="webcamLabel">START WEBCAM</span>
+        </button>
+        <button class="neon-btn neon-btn--scan" id="btnScan" aria-label="Initiate Scan">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+          </svg>
+          INITIATE SCAN
+        </button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+      </div>
+
+      <!-- Feed Viewport -->
+      <div class="feed-viewport" id="feedViewport">
+        <!-- Targeting Reticle Corners -->
+        <div class="reticle reticle--tl"></div>
+        <div class="reticle reticle--tr"></div>
+        <div class="reticle reticle--bl"></div>
+        <div class="reticle reticle--br"></div>
+
+        <!-- Scan Line -->
+        <div class="scan-line" id="scanLine"></div>
+
+        <!-- Placeholder -->
+        <div class="feed-placeholder" id="feedPlaceholder">
+          <div class="placeholder-icon">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.5">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 3a4 4 0 100 8 4 4 0 000-8z"/>
+            </svg>
+          </div>
+          <p class="placeholder-text">AWAITING INPUT</p>
+          <p class="placeholder-sub">Upload an image or activate webcam to begin neural scan</p>
+        </div>
+
+        <!-- Video Element -->
+        <video id="videoFeed" autoplay playsinline muted></video>
+
+        <!-- Uploaded Image -->
+        <img id="uploadedImage" alt="Uploaded scan target" />
+
+        <!-- Canvas for face detection overlays -->
+        <canvas id="overlayCanvas"></canvas>
+
+        <!-- Detection Overlays Container -->
+        <div class="detections-overlay" id="detectionsOverlay"></div>
+      </div>
+
+      <!-- Feed Info Bar -->
+      <div class="feed-info-bar">
+        <span class="info-item" id="feedResolution">RES: --</span>
+        <span class="info-item" id="feedFps">FPS: --</span>
+        <span class="info-item" id="feedMode">MODE: STANDBY</span>
+        <span class="info-item info-item--right" id="feedTimestamp">T: --</span>
+      </div>
+    </section>
+
+    <!-- Right: Recognition Log Panel -->
+    <aside class="log-panel" id="logPanel">
+      <div class="section-header">
+        <span class="section-icon section-icon--green">◉</span>
+        <span>RECOGNITION LOG</span>
+        <span class="log-count" id="logCount">0</span>
+      </div>
+
+      <!-- Log Filters -->
+      <div class="log-filters">
+        <button class="filter-chip filter-chip--active" data-filter="all">ALL</button>
+        <button class="filter-chip" data-filter="identified">IDENTIFIED</button>
+        <button class="filter-chip" data-filter="unknown">UNKNOWN</button>
+      </div>
+
+      <!-- Log Entries -->
+      <div class="log-entries" id="logEntries">
+        <div class="log-empty" id="logEmpty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
+          </svg>
+          <p>No detections recorded</p>
+          <p class="log-empty-sub">Initiate a scan to populate log</p>
+        </div>
+      </div>
+
+      <!-- Log Actions -->
+      <div class="log-actions">
+        <button class="log-action-btn" id="btnExportLog" title="Export Log">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          EXPORT
+        </button>
+        <button class="log-action-btn log-action-btn--danger" id="btnClearLog" title="Clear Log">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+          </svg>
+          CLEAR
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Bottom Stats Bar -->
+  <footer class="stats-bar" id="statsBar">
+    <div class="stat-group">
+      <div class="stat-item">
+        <span class="stat-label">FACES DETECTED</span>
+        <span class="stat-value stat-value--cyan" id="statFaces">0</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">AVG CONFIDENCE</span>
+        <span class="stat-value stat-value--green" id="statConfidence">--</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">MODEL</span>
+        <span class="stat-value" id="statModel">ArcFace</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">MODE</span>
+        <span class="stat-value stat-value--mode" id="statMode">STANDBY</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-label">LATENCY</span>
+        <span class="stat-value" id="statLatency">-- ms</span>
+      </div>
+    </div>
+    <div class="stat-group stat-group--right">
+      <div class="stat-item">
+        <span class="stat-label">SESSION</span>
+        <span class="stat-value stat-value--dim" id="statSession">00:00:00</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item stat-item--signature">
+        <span class="stat-label">POWERED BY</span>
+        <span class="stat-value stat-value--cyan">NEURAL SCAN v2.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
